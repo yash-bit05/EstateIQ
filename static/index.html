@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Price Prediction | EstateIQ</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+
+    <style>
+        .predict-body {
+            position: relative;
+            background: linear-gradient(160deg, #fffdf9 0%, #f5efe4 100%);
+            min-height: 100vh;
+        }
+
+        /* Fixed 3D Background Canvas */
+        #predict3dCanvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        .predict-ambient {
+            position: fixed;
+            border-radius: 50%;
+            filter: blur(100px);
+            z-index: 0;
+            pointer-events: none;
+        }
+        .amb-1 { width: 480px; height: 480px; background: rgba(215, 175, 100, 0.22); top: -100px; right: 5%; }
+        .amb-2 { width: 400px; height: 400px; background: rgba(190, 212, 236, 0.22); bottom: -80px; left: 4%; }
+
+        /* Main Content Wrapper */
+        .predict-main {
+            position: relative;
+            z-index: 2;
+            max-width: 1120px;
+            margin: 42px auto 90px;
+            padding: 0 5%;
+        }
+
+        /* Page Hero Header */
+        .predict-hero {
+            text-align: center;
+            max-width: 720px;
+            margin: 0 auto 38px;
+        }
+
+        .predict-hero h1 {
+            font-family: 'Playfair Display', serif;
+            font-size: clamp(34px, 4.5vw, 52px);
+            color: var(--navy);
+            line-height: 1.15;
+            margin-bottom: 12px;
+        }
+
+        .predict-hero h1 span {
+            color: var(--gold);
+            font-style: italic;
+        }
+
+        .predict-hero p {
+            color: var(--text-muted);
+            font-size: 15px;
+        }
+
+        /* Glassmorphic 3D Form Card */
+        .glass-form-card {
+            background: rgba(255, 255, 255, 0.84);
+            backdrop-filter: blur(22px);
+            -webkit-backdrop-filter: blur(22px);
+            border: 1px solid rgba(255, 255, 255, 0.95);
+            border-radius: 26px;
+            padding: 40px;
+            box-shadow: var(--shadow-lg);
+        }
+
+        .form-section-title {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin: 30px 0 20px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .form-section-title:first-of-type {
+            margin-top: 0;
+        }
+
+        .sec-badge {
+            width: 38px;
+            height: 38px;
+            border-radius: 12px;
+            background: var(--gold-soft);
+            display: grid;
+            place-items: center;
+            font-size: 18px;
+        }
+
+        .form-section-title h2 {
+            font-family: 'Playfair Display', serif;
+            font-size: 22px;
+            color: var(--navy);
+        }
+
+        .form-grid-3 {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 18px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+        }
+
+        .form-group label {
+            font-size: 12.5px;
+            font-weight: 700;
+            color: var(--navy);
+            letter-spacing: 0.2px;
+        }
+
+        .form-group input,
+        .form-group select {
+            height: 46px;
+            padding: 0 14px;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            background: rgba(252, 251, 248, 0.9);
+            font-size: 14px;
+            color: var(--text-main);
+            outline: none;
+            transition: all 0.25s ease;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            background: #ffffff;
+            border-color: var(--gold);
+            box-shadow: 0 0 0 4px rgba(197, 155, 78, 0.16);
+            transform: translateY(-1px);
+        }
+
+        .predict-submit-btn {
+            width: 100%;
+            height: 56px;
+            margin-top: 34px;
+            border: none;
+            border-radius: 14px;
+            background: linear-gradient(135deg, #d7af64, #b38434);
+            color: #ffffff;
+            font-size: 16px;
+            font-weight: 800;
+            letter-spacing: 0.3px;
+            box-shadow: 0 14px 32px rgba(179, 132, 52, 0.32);
+            transition: all 0.3s ease;
+        }
+
+        .predict-submit-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 20px 40px rgba(179, 132, 52, 0.42);
+        }
+
+        .predict-submit-btn:disabled {
+            opacity: 0.65;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .error-message {
+            display: none;
+            margin-top: 20px;
+            padding: 15px 18px;
+            border-radius: 12px;
+            background: #fef2f2;
+            border: 1px solid #fecaca;
+            color: var(--danger);
+            font-size: 14px;
+            font-weight: 700;
+            text-align: center;
+        }
+
+        /* 3D Interactive Result Card */
+        .result-3d-stage {
+            display: none;
+            margin-top: 34px;
+            perspective: 1200px;
+        }
+
+        .result-3d-card {
+            position: relative;
+            overflow: hidden;
+            padding: 40px 32px;
+            border-radius: 24px;
+            text-align: center;
+            background: linear-gradient(145deg, #ffffff 0%, #faf3e5 100%);
+            border: 1.5px solid rgba(197, 155, 78, 0.5);
+            box-shadow: 0 28px 65px rgba(15, 30, 54, 0.14);
+            transform-style: preserve-3d;
+            transition: transform 0.2s ease-out;
+        }
+
+        .result-eyebrow {
+            display: inline-block;
+            padding: 6px 14px;
+            border-radius: 999px;
+            background: var(--gold-soft);
+            color: var(--gold-dark);
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 1.6px;
+            margin-bottom: 14px;
+            transform: translateZ(24px);
+        }
+
+        .result-price-val {
+            font-family: 'Playfair Display', serif;
+            font-size: clamp(34px, 5vw, 54px);
+            font-weight: 700;
+            color: var(--navy);
+            margin-bottom: 10px;
+            transform: translateZ(36px);
+            overflow-wrap: anywhere;
+        }
+
+        .result-sub {
+            color: var(--text-muted);
+            font-size: 14px;
+            margin-bottom: 24px;
+            transform: translateZ(20px);
+        }
+
+        .result-actions {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            transform: translateZ(28px);
+        }
+
+        @media (max-width: 960px) {
+            .form-grid-3 { grid-template-columns: repeat(2, 1fr); }
+        }
+
+        @media (max-width: 640px) {
+            .form-grid-3 { grid-template-columns: 1fr; }
+            .glass-form-card { padding: 24px 18px; }
+        }
+    </style>
+</head>
+
+<body class="predict-body">
+
+    <!-- 3D Background Canvas -->
+    <canvas id="predict3dCanvas"></canvas>
+    <div class="predict-ambient amb-1"></div>
+    <div class="predict-ambient amb-2"></div>
+
+    <!-- TOP NAVBAR -->
+    <header class="top-navbar" id="topNavbar">
+        <a href="/" class="brand-logo">Estate<span>IQ.</span></a>
+
+        <nav class="nav-menu">
+            <a href="/" class="nav-item">Home</a>
+            <a href="/predict-page" class="nav-item active">Price Prediction</a>
+            <a href="/buy-properties" class="nav-item">Buy Properties</a>
+            <a href="/sell-property" class="nav-item">Sell Property</a>
+            <a href="/my-listings" class="nav-item">My Listings</a>
+            <a href="/my-enquiries" class="nav-item">Buyer Enquiries</a>
+            <a href="/buyer-enquiries" class="nav-item">Seller Enquiries</a>
+        </nav>
+
+        <div class="nav-right">
+            <div class="user-chip">
+                <span class="user-dot"></span>
+                <span id="userNameText">Member</span>
+            </div>
+            <button onclick="logoutUser()" class="btn-logout">Logout</button>
+        </div>
+    </header>
+
+    <!-- MAIN CONTENT -->
+    <main class="predict-main animate-up">
+        <div class="predict-hero">
+            <div class="lux-pill">✦ MACHINE LEARNING VALUATION ENGINE</div>
+            <h1>Predict Your Property <span>Market Value.</span></h1>
+            <p>
+                Enter your property specifications below to generate an instant,
+                AI-powered valuation backed by real estate market intelligence.
+            </p>
+        </div>
+
+        <div class="glass-form-card" id="property-form">
+            <form id="predictionForm">
+
+                <!-- SECTION 1: LOCATION & TYPE -->
+                <div class="form-section-title">
+                    <div class="sec-badge">📍</div>
+                    <h2>Location & Property Type</h2>
+                </div>
+
+                <div class="form-grid-3">
+                    <div class="form-group">
+                        <label>Property ID</label>
+                        <input type="number" name="property_id" placeholder="e.g. 101" step="1" required>
+                    </div>
+                    <div class="form-group">
+                        <label>City</label>
+                        <input type="text" name="city" placeholder="e.g. Surat" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Locality</label>
+                        <input type="text" name="locality" placeholder="e.g. Vesu" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Property Type</label>
+                        <select name="property_type" required>
+                            <option value="">Select property type</option>
+                            <option value="Apartment">Apartment</option>
+                            <option value="Villa">Villa</option>
+                            <option value="Independent House">Independent House</option>
+                            <option value="Builder Floor">Builder Floor</option>
+                            <option value="Plot">Plot</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Distance to Main Road (km)</label>
+                        <input type="number" name="distance_to_main_road_km" min="0" step="any" placeholder="e.g. 0.5" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Property Age (Years)</label>
+                        <input type="number" name="property_age_years" min="0" step="any" placeholder="e.g. 3" required>
+                    </div>
+                </div>
+
+                <!-- SECTION 2: DIMENSIONS & LAYOUT -->
+                <div class="form-section-title">
+                    <div class="sec-badge">📐</div>
+                    <h2>Dimensions & Layout</h2>
+                </div>
+
+                <div class="form-grid-3">
+                    <div class="form-group">
+                        <label>BHK</label>
+                        <select name="bhk" required>
+                            <option value="">Select BHK</option>
+                            <option value="1">1 BHK</option>
+                            <option value="2">2 BHK</option>
+                            <option value="3">3 BHK</option>
+                            <option value="4">4 BHK</option>
+                            <option value="5">5 BHK</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Bathrooms</label>
+                        <input type="number" name="bathrooms" min="0" step="1" placeholder="e.g. 2" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Balconies</label>
+                        <input type="number" name="balconies" min="0" step="1" placeholder="e.g. 2" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Built-up Area (sq. ft.)</label>
+                        <input type="number" name="built_up_area_sqft" min="1" step="any" placeholder="e.g. 1650" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Carpet Area (sq. ft.)</label>
+                        <input type="number" name="carpet_area_sqft" min="1" step="any" placeholder="e.g. 1350" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Floor Number</label>
+                        <input type="number" name="floor_number" step="1" placeholder="e.g. 5" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Total Floors</label>
+                        <input type="number" name="total_floors" min="1" step="1" placeholder="e.g. 12" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Parking Spaces</label>
+                        <input type="number" name="parking_spaces" min="0" step="1" placeholder="e.g. 1" required>
+                    </div>
+                </div>
+
+                <!-- SECTION 3: AMENITIES & CONDITION -->
+                <div class="form-section-title">
+                    <div class="sec-badge">✨</div>
+                    <h2>Amenities & Condition</h2>
+                </div>
+
+                <div class="form-grid-3">
+                    <div class="form-group">
+                        <label>Furnishing Status</label>
+                        <select name="furnishing_status" required>
+                            <option value="">Select furnishing</option>
+                            <option value="Furnished">Furnished</option>
+                            <option value="Semi-Furnished">Semi-Furnished</option>
+                            <option value="Unfurnished">Unfurnished</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Property Condition</label>
+                        <select name="property_condition" required>
+                            <option value="">Select condition</option>
+                            <option value="Excellent">Excellent</option>
+                            <option value="Good">Good</option>
+                            <option value="Average">Average</option>
+                            <option value="Poor">Poor</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Gym Available</label>
+                        <select name="gym" required>
+                            <option value="">Select Option</option>
+                            <option value="1">Yes</option>
+                            <option value="0">No</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Lift Available</label>
+                        <select name="lift" required>
+                            <option value="">Select option</option>
+                            <option value="1">Yes</option>
+                            <option value="0">No</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Security Available</label>
+                        <select name="security" required>
+                            <option value="">Select option</option>
+                            <option value="1">Yes</option>
+                            <option value="0">No</option>
+                        </select>
+                    </div>
+                </div>
+
+                <button type="submit" class="predict-submit-btn" id="predictBtn">
+                    ✦ Predict Property Price →
+                </button>
+            </form>
+
+            <!-- ERROR MESSAGE -->
+            <div class="error-message" id="errorMessage"></div>
+
+            <!-- 3D INTERACTIVE RESULT CARD -->
+            <div class="result-3d-stage" id="result">
+                <div class="result-3d-card" id="resultTiltCard">
+                    <div class="card-3d-shine" id="resultShine"></div>
+                    <span class="result-eyebrow">✦ AI ESTIMATED MARKET VALUE</span>
+                    <div class="result-price-val" id="resultPrice">₹ 0</div>
+                    <p class="result-sub">Generated by EstateIQ Machine Learning Engine based on your property specs.</p>
+                    <div class="result-actions">
+                        <a href="/sell-property" class="btn-gold">List This Property →</a>
+                        <a href="/buy-properties" class="btn-glass">Browse Similar Homes</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="site-footer" style="position:relative; z-index:2;">
+        <p>© 2026 <strong>EstateIQ.</strong> — Smart Real Estate Price Prediction System.</p>
+    </footer>
+
+    <!-- Three.js CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+    <script>
+        /* ================= USER NAME & LOGOUT ================= */
+        try {
+            const user = JSON.parse(localStorage.getItem("user") || "{}");
+            if (user.first_name) document.getElementById("userNameText").textContent = user.first_name;
+        } catch (e) {}
+
+        async function logoutUser() {
+            const token = localStorage.getItem("access_token");
+            try { await fetch("/user/logout", { method: "POST", headers: { "Authorization": `Bearer ${token}` } }); } catch (e) {}
+            localStorage.removeItem("access_token");
+            localStorage.removeItem("user");
+            window.location.href = "/login";
+        }
+
+        window.addEventListener("scroll", () => {
+            document.getElementById("topNavbar").classList.toggle("scrolled", window.scrollY > 20);
+        });
+
+        /* ================= 3D TILT FOR RESULT CARD ================= */
+        const resCard = document.getElementById("resultTiltCard");
+        const resShine = document.getElementById("resultShine");
+        if (resCard) {
+            resCard.addEventListener("mousemove", (e) => {
+                const rect = resCard.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                const rx = ((y - rect.height / 2) / (rect.height / 2)) * -7;
+                const ry = ((x - rect.width / 2) / (rect.width / 2)) * 7;
+                resCard.style.transform = `perspective(1000px) rotateX(${rx}deg) rotateY(${ry}deg)`;
+                resShine.style.opacity = "1";
+                resShine.style.background = `radial-gradient(circle at ${(x / rect.width) * 100}% ${(y / rect.height) * 100}%, rgba(255,255,255,0.6), transparent 60%)`;
+            });
+            resCard.addEventListener("mouseleave", () => {
+                resCard.style.transform = "perspective(1000px) rotateX(0deg) rotateY(0deg)";
+                resShine.style.opacity = "0";
+            });
+        }
+
+        /* ================= PREDICTION API LOGIC (100% INTACT) ================= */
+        const form = document.getElementById("predictionForm");
+        const predictBtn = document.getElementById("predictBtn");
+        const resultStage = document.getElementById("result");
+        const resultPrice = document.getElementById("resultPrice");
+        const errorMessage = document.getElementById("errorMessage");
+
+        form.addEventListener("submit", async function (event) {
+            event.preventDefault();
+            resultStage.style.display = "none";
+            errorMessage.style.display = "none";
+
+            const formData = new FormData(form);
+            const propertyData = {};
+            const numericFields = [
+                "property_id", "bhk", "gym", "lift", "security", "bathrooms", "balconies",
+                "built_up_area_sqft", "carpet_area_sqft", "property_age_years",
+                "floor_number", "total_floors", "parking_spaces", "distance_to_main_road_km"
+            ];
+
+            for (const [key, value] of formData.entries()) {
+                propertyData[key] = numericFields.includes(key) ? Number(value) : value.trim();
+            }
+
+            if (propertyData.carpet_area_sqft > propertyData.built_up_area_sqft) {
+                errorMessage.textContent = "Carpet area cannot exceed built-up area.";
+                errorMessage.style.display = "block";
+                return;
+            }
+
+            predictBtn.disabled = true;
+            predictBtn.textContent = "Calculating AI Valuation...";
+
+            try {
+                const response = await fetch("/predict/", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(propertyData)
+                });
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(typeof data.detail === "string" ? data.detail : JSON.stringify(data.detail));
+                }
+                if (!data.success || !Number.isFinite(Number(data.predicted_price))) {
+                    throw new Error("Invalid prediction response.");
+                }
+
+                const formattedPrice = new Intl.NumberFormat("en-IN", {
+                    style: "currency",
+                    currency: "INR",
+                    maximumFractionDigits: 2
+                }).format(data.predicted_price);
+
+                resultPrice.textContent = formattedPrice;
+                resultStage.style.display = "block";
+                resultStage.scrollIntoView({ behavior: "smooth", block: "center" });
+            } catch (error) {
+                errorMessage.textContent = error.message || "Something went wrong.";
+                errorMessage.style.display = "block";
+            } finally {
+                predictBtn.disabled = false;
+                predictBtn.textContent = "✦ Predict Property Price →";
+            }
+        });
+
+        /* ================= THREE.JS 3D ARCHITECTURAL BACKGROUND ================= */
+        (function initPredict3D() {
+            const canvas = document.getElementById("predict3dCanvas");
+            if (!canvas || typeof THREE === "undefined") return;
+
+            const scene = new THREE.Scene();
+            const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
+            camera.position.set(0, 1.8, 13);
+
+            const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.setSize(window.innerWidth, window.innerHeight);
+
+            scene.add(new THREE.AmbientLight(0xfff9f0, 0.9));
+            const dirLight = new THREE.DirectionalLight(0xffe9c2, 1.1);
+            dirLight.position.set(8, 12, 10);
+            scene.add(dirLight);
+
+            const world = new THREE.Group();
+            scene.add(world);
+
+            const glassMat = new THREE.MeshPhysicalMaterial({
+                color: 0xffffff, roughness: 0.25, metalness: 0.08, transparent: true, opacity: 0.65
+            });
+            const goldEdge = new THREE.LineBasicMaterial({ color: 0xc59b4e, transparent: true, opacity: 0.42 });
+
+            const shapes = [
+                { w: 1.6, h: 4.5, d: 1.6, x: -6.8, y: 0.5, z: -3.2 },
+                { w: 1.3, h: 3.4, d: 1.3, x: 6.8, y: -0.2, z: -3.0 },
+                { w: 1.8, h: 2.2, d: 1.8, x: -5.5, y: -2.4, z: -4.2 },
+                { w: 1.5, h: 3.8, d: 1.5, x: 5.4, y: 2.0, z: -4.6 }
+            ];
+
+            const items = [];
+            shapes.forEach((s, i) => {
+                const g = new THREE.Group();
+                const geo = new THREE.BoxGeometry(s.w, s.h, s.d);
+                g.add(new THREE.Mesh(geo, glassMat));
+                g.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo), goldEdge));
+                g.position.set(s.x, s.y, s.z);
+                g.rotation.y = i * 0.6;
+                world.add(g);
+                items.push({ g, baseY: s.y, speed: 0.45 + i * 0.14 });
+            });
+
+            const pCount = 75;
+            const pGeo = new THREE.BufferGeometry();
+            const pos = new Float32Array(pCount * 3);
+            for (let i = 0; i < pCount * 3; i += 3) {
+                pos[i] = (Math.random() - 0.5) * 20;
+                pos[i + 1] = (Math.random() - 0.5) * 11;
+                pos[i + 2] = (Math.random() - 0.5) * 8 - 2;
+            }
+            pGeo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+            const particles = new THREE.Points(pGeo, new THREE.PointsMaterial({ color: 0xc59b4e, size: 0.08, transparent: true, opacity: 0.6 }));
+            world.add(particles);
+
+            let mx = 0, my = 0;
+            window.addEventListener("mousemove", (e) => {
+                mx = (e.clientX / window.innerWidth - 0.5) * 0.8;
+                my = (e.clientY / window.innerHeight - 0.5) * 0.4;
+            });
+
+            window.addEventListener("resize", () => {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            });
+
+            const clock = new THREE.Clock();
+            function animate() {
+                requestAnimationFrame(animate);
+                const t = clock.getElapsedTime();
+                items.forEach((it, idx) => {
+                    it.g.position.y = it.baseY + Math.sin(t * it.speed + idx) * 0.22;
+                    it.g.rotation.y += 0.0022;
+                });
+                particles.rotation.y = t * 0.035;
+                world.rotation.y += (mx * 0.28 - world.rotation.y) * 0.05;
+                world.rotation.x += (my * 0.15 - world.rotation.x) * 0.05;
+                renderer.render(scene, camera);
+            }
+            animate();
+        })();
+    </script>
+
+</body>
+</html>

@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Buy Properties | EstateIQ</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+
+<body class="buy-3d-body">
+
+    <!-- 3D Background Canvas -->
+    <canvas id="buy3dCanvas"></canvas>
+    <div class="predict-ambient amb-1"></div>
+    <div class="predict-ambient amb-2"></div>
+
+    <!-- TOP NAVBAR -->
+    <header class="top-navbar" id="topNavbar">
+        <a href="/" class="brand-logo">Estate<span>IQ.</span></a>
+
+        <nav class="nav-menu">
+            <a href="/" class="nav-item">Home</a>
+            <a href="/predict-page" class="nav-item">Price Prediction</a>
+            <a href="/buy-properties" class="nav-item active">Buy Properties</a>
+            <a href="/sell-property" class="nav-item">Sell Property</a>
+            <a href="/my-listings" class="nav-item">My Listings</a>
+            <a href="/my-enquiries" class="nav-item">Buyer Enquiries</a>
+            <a href="/buyer-enquiries" class="nav-item">Seller Enquiries</a>
+        </nav>
+
+        <div class="nav-right">
+            <div class="user-chip">
+                <span class="user-dot"></span>
+                <span id="userNameText">Member</span>
+            </div>
+            <button onclick="logoutUser()" class="btn-logout">Logout</button>
+        </div>
+    </header>
+
+    <!-- MAIN CONTENT -->
+    <main class="buy-main animate-up">
+        <div class="buy-hero">
+            <div class="lux-pill">✦ VERIFIED LUXURY MARKETPLACE</div>
+            <h1>Explore Curated <span>Properties.</span></h1>
+            <p>
+                Discover active residences, filter by city, locality, or BHK,
+                and connect directly with property owners.
+            </p>
+        </div>
+
+        <!-- GLASS FILTER BAR -->
+        <div class="filter-glass-bar">
+            <div class="filter-field">
+                <label>City</label>
+                <input type="text" id="searchCity" placeholder="e.g. Surat">
+            </div>
+
+            <div class="filter-field">
+                <label>Locality</label>
+                <input type="text" id="searchLocality" placeholder="e.g. Vesu">
+            </div>
+
+            <div class="filter-field">
+                <label>Property Type</label>
+                <select id="propertyType">
+                    <option value="">All Property Types</option>
+                    <option value="Apartment">Apartment</option>
+                    <option value="Villa">Villa</option>
+                    <option value="House">House</option>
+                    <option value="Independent House">Independent House</option>
+                    <option value="Penthouse">Penthouse</option>
+                    <option value="Plot">Plot</option>
+                </select>
+            </div>
+
+            <div class="filter-field">
+                <label>Configuration</label>
+                <select id="bhk">
+                    <option value="">Any BHK</option>
+                    <option value="1">1 BHK</option>
+                    <option value="2">2 BHK</option>
+                    <option value="3">3 BHK</option>
+                    <option value="4">4 BHK</option>
+                    <option value="5">5 BHK</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- RESULTS HEADER -->
+        <div class="results-bar">
+            <h2>Available Listings</h2>
+            <span class="count-pill" id="propertyCount">Loading...</span>
+        </div>
+
+        <!-- 3D PROPERTY GRID -->
+        <div id="propertyGrid" class="buy-grid-3d"></div>
+        <div id="message" class="buy-status-msg">Loading properties...</div>
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="site-footer" style="position:relative; z-index:2;">
+        <p>© 2026 <strong>EstateIQ.</strong> — 3D AI Real Estate Marketplace.</p>
+    </footer>
+
+    <!-- Three.js CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+    <script>
+        /* ================= USER NAME & LOGOUT ================= */
+        try {
+            const user = JSON.parse(localStorage.getItem("user") || "{}");
+            if (user.first_name) document.getElementById("userNameText").textContent = user.first_name;
+        } catch (e) {}
+
+        async function logoutUser() {
+            const token = localStorage.getItem("access_token");
+            try { await fetch("/user/logout", { method: "POST", headers: { "Authorization": `Bearer ${token}` } }); } catch (e) {}
+            localStorage.removeItem("access_token");
+            localStorage.removeItem("user");
+            window.location.href = "/login";
+        }
+
+        window.addEventListener("scroll", () => {
+            document.getElementById("topNavbar").classList.toggle("scrolled", window.scrollY > 20);
+        });
+
+        /* ================= 3D TILT ATTACH HELPER ================= */
+        function attach3DTilt(card) {
+            const shine = card.querySelector(".card-3d-shine");
+            card.addEventListener("mousemove", (e) => {
+                const rect = card.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                const rx = ((y - rect.height / 2) / (rect.height / 2)) * -8;
+                const ry = ((x - rect.width / 2) / (rect.width / 2)) * 8;
+                card.style.transform = `perspective(1000px) rotateX(${rx}deg) rotateY(${ry}deg) scale3d(1.02, 1.02, 1.02)`;
+                if (shine) {
+                    shine.style.opacity = "1";
+                    shine.style.background = `radial-gradient(circle at ${(x / rect.width) * 100}% ${(y / rect.height) * 100}%, rgba(255,255,255,0.5), transparent 60%)`;
+                }
+            });
+            card.addEventListener("mouseleave", () => {
+                card.style.transform = "perspective(1000px) rotateX(0deg) rotateY(0deg) scale3d(1, 1, 1)";
+                if (shine) shine.style.opacity = "0";
+            });
+        }
+
+        /* ================= LOAD & FILTER PROPERTIES (100% INTACT) ================= */
+        let allProperties = [];
+
+        async function loadProperties() {
+            try {
+                const response = await fetch("/properties/");
+                const result = await response.json();
+                if (!response.ok) throw new Error("Unable to load properties.");
+                allProperties = result.properties || [];
+                displayProperties(allProperties);
+            } catch (error) {
+                document.getElementById("message").innerText = error.message;
+                document.getElementById("propertyCount").innerText = "0 Properties";
+            }
+        }
+
+        function displayProperties(properties) {
+            const grid = document.getElementById("propertyGrid");
+            const message = document.getElementById("message");
+            const countEl = document.getElementById("propertyCount");
+
+            grid.innerHTML = "";
+            countEl.innerText = `${properties.length} ${properties.length === 1 ? "Property" : "Properties"}`;
+
+            if (properties.length === 0) {
+                message.style.display = "block";
+                message.innerText = "No properties found matching your filters.";
+                return;
+            }
+
+            message.style.display = "none";
+
+            properties.forEach(property => {
+                const image = property.primary_image || "https://placehold.co/600x400?text=Property";
+                const card = document.createElement("div");
+                card.className = "prop-3d-card";
+
+                card.innerHTML = `
+                    <div class="card-3d-shine"></div>
+                    <div class="prop-3d-media">
+                        <img src="${image}" alt="Property Image">
+                        <span class="prop-type-badge">${property.property_type}</span>
+                    </div>
+                    <div class="prop-3d-body">
+                        <h3>${property.bhk} BHK ${property.property_type}</h3>
+                        <p class="prop-loc">📍 ${property.locality}, ${property.city}</p>
+                        <div class="prop-specs-row">
+                            <span>🛏 ${property.bhk} BHK</span>
+                            <span>🛁 ${property.bathrooms} Bath</span>
+                            <span>📐 ${property.built_up_area_sqft} Sq.ft</span>
+                        </div>
+                        <div class="prop-footer-row">
+                            <div class="prop-price">₹${Number(property.seller_price).toLocaleString("en-IN")}</div>
+                            <button class="prop-view-btn" onclick="viewProperty(${property.property_id})">
+                                View Details →
+                            </button>
+                        </div>
+                    </div>
+                `;
+
+                attach3DTilt(card);
+                grid.appendChild(card);
+            });
+        }
+
+        function filterProperties() {
+            const city = document.getElementById("searchCity").value.toLowerCase();
+            const locality = document.getElementById("searchLocality").value.toLowerCase();
+            const type = document.getElementById("propertyType").value;
+            const bhk = document.getElementById("bhk").value;
+
+            const filtered = allProperties.filter(property =>
+                property.city.toLowerCase().includes(city) &&
+                property.locality.toLowerCase().includes(locality) &&
+                (!type || property.property_type === type) &&
+                (!bhk || property.bhk == bhk)
+            );
+            displayProperties(filtered);
+        }
+
+        function viewProperty(propertyId) {
+            window.location.href = `/property-details?property_id=${propertyId}`;
+        }
+
+        document.getElementById("searchCity").addEventListener("input", filterProperties);
+        document.getElementById("searchLocality").addEventListener("input", filterProperties);
+        document.getElementById("propertyType").addEventListener("change", filterProperties);
+        document.getElementById("bhk").addEventListener("change", filterProperties);
+
+        loadProperties();
+
+        /* ================= THREE.JS 3D ARCHITECTURAL BACKGROUND ================= */
+        (function initBuy3D() {
+            const canvas = document.getElementById("buy3dCanvas");
+            if (!canvas || typeof THREE === "undefined") return;
+
+            const scene = new THREE.Scene();
+            const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
+            camera.position.set(0, 1.8, 13);
+
+            const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.setSize(window.innerWidth, window.innerHeight);
+
+            scene.add(new THREE.AmbientLight(0xfff9f0, 0.9));
+            const dirLight = new THREE.DirectionalLight(0xffe9c2, 1.1);
+            dirLight.position.set(8, 12, 10);
+            scene.add(dirLight);
+
+            const world = new THREE.Group();
+            scene.add(world);
+
+            const glassMat = new THREE.MeshPhysicalMaterial({
+                color: 0xffffff, roughness: 0.25, metalness: 0.08, transparent: true, opacity: 0.65
+            });
+            const goldEdge = new THREE.LineBasicMaterial({ color: 0xc59b4e, transparent: true, opacity: 0.4 });
+
+            const towers = [
+                { w: 1.5, h: 4.4, d: 1.5, x: -7.0, y: 0.2, z: -3.2 },
+                { w: 1.4, h: 3.6, d: 1.4, x: 7.0, y: -0.4, z: -3.0 },
+                { w: 1.8, h: 2.4, d: 1.8, x: -5.6, y: -2.4, z: -4.4 },
+                { w: 1.5, h: 3.8, d: 1.5, x: 5.5, y: 2.1, z: -4.6 }
+            ];
+
+            const items = [];
+            towers.forEach((s, i) => {
+                const g = new THREE.Group();
+                const geo = new THREE.BoxGeometry(s.w, s.h, s.d);
+                g.add(new THREE.Mesh(geo, glassMat));
+                g.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo), goldEdge));
+                g.position.set(s.x, s.y, s.z);
+                g.rotation.y = i * 0.5;
+                world.add(g);
+                items.push({ g, baseY: s.y, speed: 0.45 + i * 0.12 });
+            });
+
+            const pCount = 75;
+            const pGeo = new THREE.BufferGeometry();
+            const pos = new Float32Array(pCount * 3);
+            for (let i = 0; i < pCount * 3; i += 3) {
+                pos[i] = (Math.random() - 0.5) * 20;
+                pos[i + 1] = (Math.random() - 0.5) * 11;
+                pos[i + 2] = (Math.random() - 0.5) * 8 - 2;
+            }
+            pGeo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+            const particles = new THREE.Points(pGeo, new THREE.PointsMaterial({ color: 0xc59b4e, size: 0.08, transparent: true, opacity: 0.6 }));
+            world.add(particles);
+
+            let mx = 0, my = 0;
+            window.addEventListener("mousemove", (e) => {
+                mx = (e.clientX / window.innerWidth - 0.5) * 0.8;
+                my = (e.clientY / window.innerHeight - 0.5) * 0.4;
+            });
+
+            window.addEventListener("resize", () => {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            });
+
+            const clock = new THREE.Clock();
+            function animate() {
+                requestAnimationFrame(animate);
+                const t = clock.getElapsedTime();
+                items.forEach((it, idx) => {
+                    it.g.position.y = it.baseY + Math.sin(t * it.speed + idx) * 0.2;
+                    it.g.rotation.y += 0.002;
+                });
+                particles.rotation.y = t * 0.035;
+                world.rotation.y += (mx * 0.28 - world.rotation.y) * 0.05;
+                world.rotation.x += (my * 0.15 - world.rotation.x) * 0.05;
+                renderer.render(scene, camera);
+            }
+            animate();
+        })();
+    </script>
+
+</body>
+</html>

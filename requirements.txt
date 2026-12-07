@@ -1,0 +1,23 @@
+fastapi==0.128.0
+uvicorn
+pydantic
+email-validator
+psycopg2-binary
+python-dotenv
+python-multipart
+joblib
+pandas
+numpy
+scikit-learn==1.6.1
+
+# steps to clear WAY !
+
+# run APP.py : 
+#             python -m uvicorn App:app --reload
+
+# how to activate :
+#                  .\.venv\Scripts\Activate.ps1
+
+# how to deactivate :
+#                   deactivate
+

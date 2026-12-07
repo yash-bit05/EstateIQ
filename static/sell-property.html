@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sell Property | EstateIQ</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+
+<body class="sell-3d-body">
+
+    <!-- 3D Background Canvas -->
+    <canvas id="sell3dCanvas"></canvas>
+    <div class="predict-ambient amb-1"></div>
+    <div class="predict-ambient amb-2"></div>
+
+    <!-- TOP NAVBAR -->
+    <header class="top-navbar" id="topNavbar">
+        <a href="/" class="brand-logo">Estate<span>IQ.</span></a>
+
+        <nav class="nav-menu">
+            <a href="/" class="nav-item">Home</a>
+            <a href="/predict-page" class="nav-item">Price Prediction</a>
+            <a href="/buy-properties" class="nav-item">Buy Properties</a>
+            <a href="/sell-property" class="nav-item active">Sell Property</a>
+            <a href="/my-listings" class="nav-item">My Listings</a>
+            <a href="/my-enquiries" class="nav-item">Buyer Enquiries</a>
+            <a href="/buyer-enquiries" class="nav-item">Seller Enquiries</a>
+        </nav>
+
+        <div class="nav-right">
+            <div class="user-chip">
+                <span class="user-dot"></span>
+                <span id="userNameText">Member</span>
+            </div>
+            <button onclick="logoutUser()" class="btn-logout">Logout</button>
+        </div>
+    </header>
+
+    <!-- MAIN CONTENT -->
+    <main class="sell-main animate-up">
+        <div class="sell-hero">
+            <div class="lux-pill">✦ LUXURY PROPERTY LISTING STUDIO</div>
+            <h1>List & Sell Your <span>Property.</span></h1>
+            <p>
+                Add your property details, get an instant AI market valuation,
+                upload high-resolution photos, and publish live to buyers.
+            </p>
+        </div>
+
+        <div class="glass-form-card">
+            <form id="propertyForm">
+
+                <!-- SECTION 1: LOCATION -->
+                <div class="form-section-title">
+                    <div class="sec-badge">📍</div>
+                    <h2>Location & Type</h2>
+                </div>
+
+                <div class="form-grid-3">
+                    <div class="form-group">
+                        <label>City *</label>
+                        <input type="text" id="city" required placeholder="e.g. Surat">
+                    </div>
+
+                    <div class="form-group">
+                        <label>Locality *</label>
+                        <input type="text" id="locality" required placeholder="e.g. Vesu">
+                    </div>
+
+                    <div class="form-group">
+                        <label>Property Type *</label>
+                        <select id="property_type" required>
+                            <option value="">Select Type</option>
+                            <option>Apartment</option>
+                            <option>Villa</option>
+                            <option>Independent House</option>
+                            <option>Plot</option>
+                            <option>Penthouse</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- SECTION 2: SPECIFICATIONS -->
+                <div class="form-section-title">
+                    <div class="sec-badge">📐</div>
+                    <h2>Property Specifications</h2>
+                </div>
+
+                <div class="form-grid-3">
+                    <div class="form-group">
+                        <label>BHK *</label>
+                        <input type="number" id="bhk" min="1" required placeholder="e.g. 3">
+                    </div>
+
+                    <div class="form-group">
+                        <label>Bathrooms *</label>
+                        <input type="number" id="bathrooms" min="1" required placeholder="e.g. 3">
+                    </div>
+
+                    <div class="form-group">
+                        <label>Balconies</label>
+                        <input type="number" id="balconies" min="0" value="0">
+                    </div>
+
+                    <div class="form-group">
+                        <label>Built-up Area (Sqft) *</label>
+                        <input type="number" id="built_up_area_sqft" min="1" required placeholder="e.g. 1800">
+                    </div>
+
+                    <div class="form-group">
+                        <label>Carpet Area (Sqft) *</label>
+                        <input type="number" id="carpet_area_sqft" min="1" required placeholder="e.g. 1450">
+                    </div>
+
+                    <div class="form-group">
+                        <label>Property Age (Years)</label>
+                        <input type="number" id="property_age_years" min="0" placeholder="e.g. 2">
+                    </div>
+
+                    <div class="form-group">
+                        <label>Floor Number</label>
+                        <input type="number" id="floor_number" min="0" placeholder="e.g. 4">
+                    </div>
+
+                    <div class="form-group">
+                        <label>Total Floors</label>
+                        <input type="number" id="total_floors" min="0" placeholder="e.g. 12">
+                    </div>
+
+                    <div class="form-group">
+                        <label>Parking Spaces</label>
+                        <input type="number" id="parking_spaces" min="0" value="0">
+                    </div>
+
+                    <div class="form-group">
+                        <label>Furnishing Status</label>
+                        <select id="furnishing_status">
+                            <option value="">Select</option>
+                            <option>Unfurnished</option>
+                            <option>Semi-Furnished</option>
+                            <option>Furnished</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Distance to Main Road (KM)</label>
+                        <input type="number" id="distance_to_main_road_km" min="0" step="0.01" placeholder="e.g. 0.5">
+                    </div>
+
+                    <div class="form-group">
+                        <label>Property Condition</label>
+                        <select id="property_condition">
+                            <option value="">Select</option>
+                            <option>Excellent</option>
+                            <option>Good</option>
+                            <option>Average</option>
+                            <option>Needs Renovation</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- SECTION 3: AMENITIES & PHOTOS -->
+                <div class="form-section-title">
+                    <div class="sec-badge">✨</div>
+                    <h2>Facilities & Property Images</h2>
+                </div>
+
+                <div class="sell-checkbox-row">
+                    <label class="sell-check-pill"><input type="checkbox" id="gym"> <span>🏋️ Gym</span></label>
+                    <label class="sell-check-pill"><input type="checkbox" id="lift"> <span>🛗 Lift</span></label>
+                    <label class="sell-check-pill"><input type="checkbox" id="security"> <span>🛡️ 24/7 Security</span></label>
+                </div>
+
+                <div class="sell-stack-grid">
+                    <div class="form-group">
+                        <label>Additional Features (comma separated)</label>
+                        <input type="text" id="features" placeholder="Swimming Pool, Garden, Club House, Power Backup">
+                    </div>
+
+                    <div class="form-group">
+                        <label>Upload Property Photos (JPG, PNG, WEBP — Max 5 MB each)</label>
+                        <div class="file-drop-box">
+                            <input type="file" id="images" accept=".jpg,.jpeg,.png,.webp" multiple>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SECTION 4: AI PRICE & DESCRIPTION -->
+                <div class="form-section-title">
+                    <div class="sec-badge">💎</div>
+                    <h2>AI Valuation, Price & Description</h2>
+                </div>
+
+                <div class="ai-sell-banner">
+                    <div class="ai-sell-left">
+                        <span class="ai-mini-tag">✦ SMART SUGGESTION</span>
+                        <p>Unsure about the right asking price? Let our ML model estimate it from your details above.</p>
+                    </div>
+                    <div class="ai-sell-right">
+                        <button type="button" id="predictBtn" class="ai-calc-btn">
+                            Get AI Predicted Price →
+                        </button>
+                        <div id="aiPrice" class="ai-price-output"></div>
+                    </div>
+                </div>
+
+                <div class="sell-stack-grid" style="margin-top: 22px;">
+                    <div class="form-group">
+                        <label>Your Selling Price (₹) *</label>
+                        <input type="number" id="seller_price" min="1" step="1" required placeholder="e.g. 8500000">
+                    </div>
+
+                    <div class="form-group">
+                        <label>Property Description</label>
+                        <textarea id="description" class="sell-textarea" placeholder="Describe highlights, view, neighborhood, and special features..."></textarea>
+                    </div>
+                </div>
+
+                <button type="submit" class="predict-submit-btn" id="submitBtn">
+                    ✦ Publish Property Listing →
+                </button>
+
+                <div id="message" class="sell-status-msg"></div>
+            </form>
+        </div>
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="site-footer" style="position:relative; z-index:2;">
+        <p>© 2026 <strong>EstateIQ.</strong> — 3D AI Real Estate Marketplace.</p>
+    </footer>
+
+    <!-- Three.js CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+    <script>
+        /* ================= USER NAME & LOGOUT ================= */
+        try {
+            const user = JSON.parse(localStorage.getItem("user") || "{}");
+            if (user.first_name) document.getElementById("userNameText").textContent = user.first_name;
+        } catch (e) {}
+
+        async function logoutUser() {
+            const token = localStorage.getItem("access_token");
+            try { await fetch("/user/logout", { method: "POST", headers: { "Authorization": `Bearer ${token}` } }); } catch (e) {}
+            localStorage.removeItem("access_token");
+            localStorage.removeItem("user");
+            window.location.href = "/login";
+        }
+
+        window.addEventListener("scroll", () => {
+            document.getElementById("topNavbar").classList.toggle("scrolled", window.scrollY > 20);
+        });
+
+        /* ================= AUTH & FORM LOGIC (100% INTACT) ================= */
+        const token = localStorage.getItem("access_token");
+        if (!token) {
+            alert("Please login first!");
+            window.location.href = "/login";
+        }
+
+        const form = document.getElementById("propertyForm");
+        const message = document.getElementById("message");
+        const submitBtn = document.getElementById("submitBtn");
+        const predictBtn = document.getElementById("predictBtn");
+        const aiPrice = document.getElementById("aiPrice");
+
+        // AI PRICE PREDICTION
+        predictBtn.addEventListener("click", async function () {
+            const requiredFields = [
+                "city", "locality", "property_type", "bhk",
+                "bathrooms", "built_up_area_sqft", "carpet_area_sqft"
+            ];
+
+            for (const id of requiredFields) {
+                if (!document.getElementById(id).value) {
+                    alert("Please fill all required property details first!");
+                    document.getElementById(id).focus();
+                    return;
+                }
+            }
+
+            predictBtn.disabled = true;
+            predictBtn.innerText = "Predicting...";
+
+            const propertyData = {
+                property_id: "EST00000",
+                city: document.getElementById("city").value,
+                locality: document.getElementById("locality").value,
+                property_type: document.getElementById("property_type").value,
+                bhk: Number(document.getElementById("bhk").value),
+                bathrooms: Number(document.getElementById("bathrooms").value),
+                balconies: Number(document.getElementById("balconies").value),
+                built_up_area_sqft: Number(document.getElementById("built_up_area_sqft").value),
+                carpet_area_sqft: Number(document.getElementById("carpet_area_sqft").value),
+                property_age_years: Number(document.getElementById("property_age_years").value || 0),
+                floor_number: Number(document.getElementById("floor_number").value || 0),
+                total_floors: Number(document.getElementById("total_floors").value || 0),
+                furnishing_status: document.getElementById("furnishing_status").value || "Not Applicable",
+                parking_spaces: Number(document.getElementById("parking_spaces").value || 0),
+                lift: document.getElementById("lift").checked ? 1 : 0,
+                security: document.getElementById("security").checked ? 1 : 0,
+                gym: document.getElementById("gym").checked ? 1 : 0,
+                distance_to_main_road_km: Number(document.getElementById("distance_to_main_road_km").value || 0),
+                property_condition: document.getElementById("property_condition").value || "Good"
+            };
+
+            try {
+                const response = await fetch("/predict/", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(propertyData)
+                });
+                const result = await response.json();
+                if (!response.ok) throw new Error(JSON.stringify(result.detail));
+
+                aiPrice.innerText = "AI Estimated Price: ₹" + Number(result.predicted_price).toLocaleString("en-IN");
+                aiPrice.style.color = "#15803d";
+            } catch (error) {
+                alert("Prediction Error: " + error.message);
+            } finally {
+                predictBtn.disabled = false;
+                predictBtn.innerText = "Get AI Predicted Price →";
+            }
+        });
+
+        // PUBLISH PROPERTY
+        form.addEventListener("submit", async function (event) {
+            event.preventDefault();
+            submitBtn.disabled = true;
+            submitBtn.innerText = "Publishing Property...";
+            message.innerText = "";
+
+            const propertyData = {
+                city: document.getElementById("city").value,
+                locality: document.getElementById("locality").value,
+                property_type: document.getElementById("property_type").value,
+                bathrooms: Number(document.getElementById("bathrooms").value),
+                bhk: Number(document.getElementById("bhk").value),
+                gym: document.getElementById("gym").checked,
+                balconies: Number(document.getElementById("balconies").value),
+                built_up_area_sqft: Number(document.getElementById("built_up_area_sqft").value),
+                carpet_area_sqft: Number(document.getElementById("carpet_area_sqft").value),
+                property_age_years: document.getElementById("property_age_years").value === "" ? null : Number(document.getElementById("property_age_years").value),
+                floor_number: document.getElementById("floor_number").value === "" ? null : Number(document.getElementById("floor_number").value),
+                total_floors: document.getElementById("total_floors").value === "" ? null : Number(document.getElementById("total_floors").value),
+                furnishing_status: document.getElementById("furnishing_status").value || null,
+                parking_spaces: Number(document.getElementById("parking_spaces").value),
+                lift: document.getElementById("lift").checked,
+                security: document.getElementById("security").checked,
+                distance_to_main_road_km: document.getElementById("distance_to_main_road_km").value === "" ? null : Number(document.getElementById("distance_to_main_road_km").value),
+                property_condition: document.getElementById("property_condition").value || null,
+                description: document.getElementById("description").value || null,
+                seller_price: Number(document.getElementById("seller_price").value),
+                features: document.getElementById("features").value
+                    .split(",")
+                    .map(item => item.trim())
+                    .filter(item => item !== "")
+            };
+
+            let propertyCreated = false;
+            try {
+                const response = await fetch("/properties/", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "Authorization": `Bearer ${token}`
+                    },
+                    body: JSON.stringify(propertyData)
+                });
+                const result = await response.json();
+                if (!response.ok) throw new Error(result.detail || "Property creation failed.");
+
+                propertyCreated = true;
+                const propertyId = result.property_id;
+
+                const imageInput = document.getElementById("images");
+                if (imageInput.files.length > 0) {
+                    const formData = new FormData();
+                    for (const file of imageInput.files) formData.append("files", file);
+
+                    const imageResponse = await fetch(`/properties/${propertyId}/images`, {
+                        method: "POST",
+                        headers: { "Authorization": `Bearer ${token}` },
+                        body: formData
+                    });
+                    const imageResult = await imageResponse.json();
+                    if (!imageResponse.ok) {
+                        throw new Error(`Property created (ID: ${propertyId}), but image upload failed: ${imageResult.detail}`);
+                    }
+                }
+
+                message.style.color = "#15803d";
+                message.innerText = `✓ Property published successfully! Property ID: ${propertyId}`;
+                form.reset();
+                aiPrice.innerText = "";
+            } catch (error) {
+                message.style.color = "#dc2626";
+                message.innerText = error.message + (propertyCreated ? " Please upload images again from the property listing." : "");
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.innerText = "✦ Publish Property Listing →";
+            }
+        });
+
+        /* ================= THREE.JS 3D ARCHITECTURAL BACKGROUND ================= */
+        (function initSell3D() {
+            const canvas = document.getElementById("sell3dCanvas");
+            if (!canvas || typeof THREE === "undefined") return;
+
+            const scene = new THREE.Scene();
+            const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
+            camera.position.set(0, 1.8, 13);
+
+            const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.setSize(window.innerWidth, window.innerHeight);
+
+            scene.add(new THREE.AmbientLight(0xfff9f0, 0.9));
+            const dirLight = new THREE.DirectionalLight(0xffe9c2, 1.1);
+            dirLight.position.set(8, 12, 10);
+            scene.add(dirLight);
+
+            const world = new THREE.Group();
+            scene.add(world);
+
+            const glassMat = new THREE.MeshPhysicalMaterial({
+                color: 0xffffff, roughness: 0.25, metalness: 0.08, transparent: true, opacity: 0.65
+            });
+            const goldEdge = new THREE.LineBasicMaterial({ color: 0xc59b4e, transparent: true, opacity: 0.42 });
+
+            const towers = [
+                { w: 1.6, h: 4.5, d: 1.6, x: -6.9, y: 0.4, z: -3.2 },
+                { w: 1.4, h: 3.5, d: 1.4, x: 6.9, y: -0.3, z: -3.0 },
+                { w: 1.8, h: 2.3, d: 1.8, x: -5.4, y: -2.4, z: -4.2 },
+                { w: 1.5, h: 3.8, d: 1.5, x: 5.5, y: 2.0, z: -4.6 }
+            ];
+
+            const items = [];
+            towers.forEach((s, i) => {
+                const g = new THREE.Group();
+                const geo = new THREE.BoxGeometry(s.w, s.h, s.d);
+                g.add(new THREE.Mesh(geo, glassMat));
+                g.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo), goldEdge));
+                g.position.set(s.x, s.y, s.z);
+                g.rotation.y = i * 0.55;
+                world.add(g);
+                items.push({ g, baseY: s.y, speed: 0.45 + i * 0.14 });
+            });
+
+            const pCount = 75;
+            const pGeo = new THREE.BufferGeometry();
+            const pos = new Float32Array(pCount * 3);
+            for (let i = 0; i < pCount * 3; i += 3) {
+                pos[i] = (Math.random() - 0.5) * 20;
+                pos[i + 1] = (Math.random() - 0.5) * 11;
+                pos[i + 2] = (Math.random() - 0.5) * 8 - 2;
+            }
+            pGeo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+            const particles = new THREE.Points(pGeo, new THREE.PointsMaterial({ color: 0xc59b4e, size: 0.08, transparent: true, opacity: 0.6 }));
+            world.add(particles);
+
+            let mx = 0, my = 0;
+            window.addEventListener("mousemove", (e) => {
+                mx = (e.clientX / window.innerWidth - 0.5) * 0.8;
+                my = (e.clientY / window.innerHeight - 0.5) * 0.4;
+            });
+
+            window.addEventListener("resize", () => {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            });
+
+            const clock = new THREE.Clock();
+            function animate() {
+                requestAnimationFrame(animate);
+                const t = clock.getElapsedTime();
+                items.forEach((it, idx) => {
+                    it.g.position.y = it.baseY + Math.sin(t * it.speed + idx) * 0.22;
+                    it.g.rotation.y += 0.002;
+                });
+                particles.rotation.y = t * 0.035;
+                world.rotation.y += (mx * 0.28 - world.rotation.y) * 0.05;
+                world.rotation.x += (my * 0.15 - world.rotation.x) * 0.05;
+                renderer.render(scene, camera);
+            }
+            animate();
+        })();
+    </script>
+
+</body>
+</html>

@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Buyer Enquiries | EstateIQ</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <style>
+        .page-wrap { max-width: 1120px; margin: 40px auto 80px; padding: 0 6%; }
+        .page-top { margin-bottom: 24px; }
+        .page-top h1 { font-family: 'Playfair Display', serif; font-size: 36px; color: var(--navy); margin-bottom: 6px; }
+        .page-top p { color: var(--text-muted); font-size: 14.5px; }
+
+        .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 24px; }
+        .stat-card {
+            background: var(--surface); border: 1px solid var(--border); padding: 22px;
+            border-radius: 18px; box-shadow: var(--shadow-sm);
+        }
+        .stat-card h2 { font-family: 'Playfair Display', serif; font-size: 32px; color: var(--gold-dark); }
+        .stat-card p { font-size: 13px; color: var(--text-muted); font-weight: 600; margin-top: 4px; }
+
+        .filters { margin-bottom: 22px; }
+        .filters select {
+            height: 44px; padding: 0 14px; border: 1px solid var(--border); border-radius: 11px;
+            background: var(--surface); font-size: 13.5px; font-weight: 600; color: var(--navy); min-width: 200px;
+        }
+
+        .enquiry-card {
+            background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--gold);
+            padding: 26px; border-radius: 18px; margin-bottom: 18px; box-shadow: var(--shadow-sm);
+        }
+        .card-top { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 14px; margin-bottom: 16px; }
+        .property-name { font-family: 'Playfair Display', serif; font-size: 21px; font-weight: 700; color: var(--navy); }
+        .property-location { color: var(--text-muted); font-size: 13.5px; margin-top: 3px; }
+
+        .status { padding: 6px 13px; border-radius: 999px; font-size: 11px; font-weight: 800; text-transform: uppercase; }
+        .status-new { background: #fef3c7; color: #b45309; }
+        .status-read { background: #dbeafe; color: #1d4ed8; }
+        .status-replied { background: #dcfce7; color: #15803d; }
+        .status-closed { background: #f1f5f9; color: #475569; }
+
+        .sub-label { font-size: 12.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.8px; color: var(--gold-dark); margin: 16px 0 8px; }
+        .details { display: flex; flex-wrap: wrap; gap: 18px; font-size: 13.5px; color: var(--navy); font-weight: 500; }
+        .message-box {
+            background: var(--bg); border: 1px solid var(--border); padding: 15px 18px;
+            border-radius: 12px; margin: 10px 0 14px; font-size: 14px; line-height: 1.65; white-space: pre-wrap;
+        }
+        .seller-reply {
+            width: 100%; min-height: 95px; padding: 12px 14px; border: 1px solid var(--border);
+            border-radius: 12px; background: #fcfbf8; font-size: 14px; outline: none; margin-top: 8px;
+        }
+        .seller-reply:focus { border-color: var(--gold); background: #fff; }
+        .reply-btn {
+            margin-top: 10px; padding: 10px 20px; border: none; border-radius: 999px;
+            background: var(--gold-dark); color: #fff; font-size: 13px; font-weight: 700; transition: 0.25s;
+        }
+        .reply-btn:hover { background: var(--navy); }
+        .reply-result { margin-top: 8px; font-size: 13px; font-weight: 700; }
+
+        .view-btn {
+            display: inline-block; margin-top: 16px; padding: 9px 18px; border-radius: 999px;
+            background: var(--bg); border: 1px solid var(--border); color: var(--navy); font-size: 13px; font-weight: 700; transition: 0.25s;
+        }
+        .view-btn:hover { border-color: var(--gold); color: var(--gold-dark); }
+        .empty { background: var(--surface); border: 1px solid var(--border); text-align: center; padding: 55px 20px; border-radius: 18px; color: var(--text-muted); }
+        #loading { text-align: center; padding: 40px; color: var(--text-muted); font-weight: 600; }
+        #error { color: var(--danger); font-weight: 700; margin-bottom: 14px; }
+
+        @media(max-width: 700px) { .stats { grid-template-columns: 1fr; } }
+    </style>
+</head>
+
+<body>
+    <header class="top-navbar">
+        <a href="/" class="brand-logo">Estate<span>IQ.</span></a>
+        <nav class="nav-menu">
+            <a href="/" class="nav-item">Home</a>
+            <a href="/predict-page" class="nav-item">Price Prediction</a>
+            <a href="/buy-properties" class="nav-item">Buy Properties</a>
+            <a href="/sell-property" class="nav-item">Sell Property</a>
+            <a href="/my-listings" class="nav-item">My Listings</a>
+            <a href="/my-enquiries" class="nav-item active">Buyer Enquiries</a>
+            <a href="/buyer-enquiries" class="nav-item">Seller Enquiries</a>
+        </nav>
+        <div class="nav-right">
+            <button onclick="logoutUser()" class="btn-logout">Logout</button>
+        </div>
+    </header>
+
+    <main class="page-wrap animate-up">
+        <div class="page-top">
+            <h1>Buyer Enquiries</h1>
+            <p>Manage and reply to enquiries received from interested buyers on your listings.</p>
+        </div>
+
+        <div class="stats">
+            <div class="stat-card"><h2 id="totalCount">0</h2><p>Total Enquiries</p></div>
+            <div class="stat-card"><h2 id="newCount">0</h2><p>New Enquiries</p></div>
+            <div class="stat-card"><h2 id="readCount">0</h2><p>Read Enquiries</p></div>
+        </div>
+
+        <div class="filters">
+            <select id="statusFilter">
+                <option value="all">All Enquiries</option>
+                <option value="new">New</option>
+                <option value="read">Read</option>
+                <option value="replied">Replied</option>
+                <option value="closed">Closed</option>
+            </select>
+        </div>
+
+        <p id="error"></p>
+        <div id="loading">Loading enquiries...</div>
+        <div id="enquiriesContainer"></div>
+    </main>
+
+    <script>
+        async function logoutUser() {
+            const token = localStorage.getItem("access_token");
+            try { await fetch("/user/logout", { method: "POST", headers: { "Authorization": `Bearer ${token}` } }); } catch (e) {}
+            localStorage.removeItem("access_token");
+            localStorage.removeItem("user");
+            window.location.href = "/login";
+        }
+
+        const token = localStorage.getItem("access_token");
+        let allEnquiries = [];
+        if (!token) { window.location.href = "/login"; }
+
+        function escapeHTML(value) {
+            return String(value ?? "").replace(/[&<>"']/g, char => ({
+                "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;"
+            }[char]));
+        }
+
+        async function loadEnquiries() {
+            try {
+                const response = await fetch("/properties/enquiries/mine", {
+                    method: "GET", headers: { "Authorization": `Bearer ${token}` }
+                });
+                if (response.status === 401) { localStorage.removeItem("access_token"); window.location.href = "/login"; return; }
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.detail || "Unable to load enquiries");
+
+                allEnquiries = data.enquiries || [];
+                document.getElementById("totalCount").textContent = allEnquiries.length;
+                document.getElementById("newCount").textContent = allEnquiries.filter(e => e.status === "new").length;
+                document.getElementById("readCount").textContent = allEnquiries.filter(e => e.status === "read").length;
+                document.getElementById("loading").style.display = "none";
+                displayEnquiries(allEnquiries);
+            } catch (error) {
+                document.getElementById("loading").style.display = "none";
+                document.getElementById("error").textContent = error.message;
+            }
+        }
+
+        function displayEnquiries(enquiries) {
+            const container = document.getElementById("enquiriesContainer");
+            container.innerHTML = "";
+            if (enquiries.length === 0) {
+                container.innerHTML = `<div class="empty"><h2>No Enquiries Found</h2><p>You haven't received any enquiries matching this filter.</p></div>`;
+                return;
+            }
+
+            enquiries.forEach(enquiry => {
+                const date = enquiry.created_at ? new Date(enquiry.created_at).toLocaleString() : "Date unavailable";
+                const status = enquiry.status || "new";
+                const card = document.createElement("div");
+                card.className = "enquiry-card";
+                card.innerHTML = `
+                    <div class="card-top">
+                        <div>
+                            <div class="property-name">${escapeHTML(enquiry.property_type)} — ₹${Number(enquiry.seller_price || 0).toLocaleString("en-IN")}</div>
+                            <div class="property-location">📍 ${escapeHTML(enquiry.locality)}, ${escapeHTML(enquiry.city)}</div>
+                        </div>
+                        <span class="status status-${escapeHTML(status)}">${escapeHTML(status)}</span>
+                    </div>
+
+                    <div class="sub-label">Buyer Information</div>
+                    <div class="details">
+                        <span><strong>Name:</strong> ${escapeHTML(enquiry.buyer_first_name)} ${escapeHTML(enquiry.buyer_last_name)}</span>
+                        <span><strong>Mobile:</strong> ${escapeHTML(enquiry.buyer_mobile)}</span>
+                        <span><strong>Email:</strong> ${escapeHTML(enquiry.buyer_email)}</span>
+                    </div>
+
+                    <div class="sub-label">Buyer's Message</div>
+                    <div class="message-box">${escapeHTML(enquiry.message)}</div>
+
+                    <div class="details" style="color:var(--text-muted); font-size:12.5px;">
+                        <span>Enquiry #${escapeHTML(enquiry.enquiry_id)}</span>
+                        <span>${escapeHTML(date)}</span>
+                    </div>
+
+                    ${status !== "replied" && status !== "closed" ? `
+                        <div class="sub-label">Reply to Buyer</div>
+                        <textarea class="seller-reply" data-id="${enquiry.enquiry_id}" placeholder="Write your reply..." maxlength="2000"></textarea>
+                        <button class="reply-btn" data-id="${enquiry.enquiry_id}">Send Reply →</button>
+                        <p class="reply-result" id="reply-result-${enquiry.enquiry_id}"></p>
+                    ` : ""}
+
+                    ${status === "replied" ? `<p style="margin-top:14px; color:#15803d; font-weight:700; font-size:13.5px;">✓ You have replied to this enquiry.</p>` : ""}
+
+                    <div>
+                        <a class="view-btn" href="/property-details?property_id=${encodeURIComponent(enquiry.property_id)}">View Property →</a>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        document.getElementById("statusFilter").addEventListener("change", function () {
+            displayEnquiries(this.value === "all" ? allEnquiries : allEnquiries.filter(e => e.status === this.value));
+        });
+
+        document.getElementById("enquiriesContainer").addEventListener("click", async function (event) {
+            if (!event.target.classList.contains("reply-btn")) return;
+            const button = event.target;
+            const enquiryId = button.dataset.id;
+            const textarea = document.querySelector(`.seller-reply[data-id="${enquiryId}"]`);
+            const result = document.getElementById(`reply-result-${enquiryId}`);
+            const replyMessage = textarea.value.trim();
+
+            if (replyMessage.length < 2) { result.style.color = "#dc2626"; result.textContent = "Please enter a reply."; return; }
+            button.disabled = true;
+            button.textContent = "Sending...";
+
+            try {
+                const response = await fetch(`/properties/enquiries/${enquiryId}/reply`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` },
+                    body: JSON.stringify({ reply_message: replyMessage })
+                });
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.detail || "Reply failed");
+                result.style.color = "#15803d";
+                result.textContent = "Reply sent successfully!";
+                await loadEnquiries();
+            } catch (error) {
+                result.style.color = "#dc2626";
+                result.textContent = error.message;
+                button.disabled = false;
+                button.textContent = "Send Reply →";
+            }
+        });
+
+        loadEnquiries();
+    </script>
+</body>
+</html>

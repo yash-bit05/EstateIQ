@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login | EstateIQ</title>
+    <link rel="stylesheet" href="/static/css/auth.css">
+</head>
+
+<body>
+
+    <!-- 3D Background Canvas -->
+    <canvas id="auth3dCanvas"></canvas>
+    <div class="auth-orb orb-left"></div>
+    <div class="auth-orb orb-right"></div>
+
+    <div class="auth-container">
+        <div class="auth-left">
+            <div class="brand">Estate<span>IQ.</span></div>
+
+            <div class="welcome-text">
+                <p class="tagline">✦ WELCOME BACK</p>
+                <h1>Your dream home<br><span>awaits you.</span></h1>
+                <p>
+                    Sign in to predict property prices with Machine Learning,
+                    explore verified luxury listings, and manage your enquiries.
+                </p>
+
+                <div class="auth-highlights">
+                    <span class="highlight-pill">📊 AI Price Prediction</span>
+                    <span class="highlight-pill">🏡 Buy & Sell</span>
+                    <span class="highlight-pill">💬 Direct Enquiries</span>
+                </div>
+            </div>
+
+            <div class="left-footer">
+                © 2026 EstateIQ • 3D AI Real Estate Marketplace
+            </div>
+        </div>
+
+        <div class="auth-right">
+            <div class="form-wrapper" id="authCard">
+                <div class="auth-shine" id="authShine"></div>
+
+                <h2>Welcome Back</h2>
+                <p class="form-subtitle">Login to access your EstateIQ workspace.</p>
+
+                <form id="loginForm">
+                    <div class="input-group">
+                        <label>Email Address</label>
+                        <input type="email" id="email" placeholder="you@example.com" required>
+                    </div>
+
+                    <div class="input-group">
+                        <label>Password</label>
+                        <input type="password" id="password" placeholder="Enter your password" required>
+                    </div>
+
+                    <div class="forgot-link">
+                        <a href="/forgot-password">Forgot Password?</a>
+                    </div>
+
+                    <div id="loginMessage"></div>
+
+                    <button type="submit" class="auth-button" id="loginButton">
+                        Login →
+                    </button>
+                </form>
+
+                <p class="switch-page">
+                    Don't have an account? <a href="/register">Create Account</a>
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/js/auth.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+    <script>
+        /* 3D Card Tilt */
+        const card = document.getElementById("authCard");
+        const shine = document.getElementById("authShine");
+        card.addEventListener("mousemove", (e) => {
+            const rect = card.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            const rx = ((y - rect.height / 2) / (rect.height / 2)) * -5;
+            const ry = ((x - rect.width / 2) / (rect.width / 2)) * 5;
+            card.style.transform = `perspective(1000px) rotateX(${rx}deg) rotateY(${ry}deg)`;
+            shine.style.opacity = "1";
+            shine.style.background = `radial-gradient(circle at ${(x / rect.width) * 100}% ${(y / rect.height) * 100}%, rgba(255,255,255,0.45), transparent 60%)`;
+        });
+        card.addEventListener("mouseleave", () => {
+            card.style.transform = "perspective(1000px) rotateX(0deg) rotateY(0deg)";
+            shine.style.opacity = "0";
+        });
+
+        /* Three.js 3D Architectural Skyline */
+        (function initAuth3D() {
+            const canvas = document.getElementById("auth3dCanvas");
+            if (!canvas || typeof THREE === "undefined") return;
+
+            const scene = new THREE.Scene();
+            const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
+            camera.position.set(0, 1.8, 12.5);
+
+            const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.setSize(window.innerWidth, window.innerHeight);
+
+            scene.add(new THREE.AmbientLight(0xfff9f0, 0.9));
+            const sun = new THREE.DirectionalLight(0xffe9c2, 1.15);
+            sun.position.set(8, 12, 10);
+            scene.add(sun);
+
+            const world = new THREE.Group();
+            scene.add(world);
+
+            const glassMat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.25, metalness: 0.08, transparent: true, opacity: 0.68 });
+            const goldEdge = new THREE.LineBasicMaterial({ color: 0xc59b4e, transparent: true, opacity: 0.45 });
+
+            const towers = [
+                { w: 1.6, h: 4.5, d: 1.6, x: -6.4, y: -0.4, z: -3.2 },
+                { w: 1.3, h: 3.4, d: 1.3, x: 6.4, y: 0.2, z: -3.4 },
+                { w: 1.9, h: 2.3, d: 1.9, x: -4.2, y: -2.2, z: -4.2 },
+                { w: 1.4, h: 3.9, d: 1.4, x: 4.6, y: -1.8, z: -4.5 }
+            ];
+
+            const items = [];
+            towers.forEach((s, i) => {
+                const g = new THREE.Group();
+                const geo = new THREE.BoxGeometry(s.w, s.h, s.d);
+                g.add(new THREE.Mesh(geo, glassMat));
+                g.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo), goldEdge));
+                g.position.set(s.x, s.y, s.z);
+                g.rotation.y = i * 0.55;
+                world.add(g);
+                items.push({ g, baseY: s.y, speed: 0.45 + i * 0.14 });
+            });
+
+            const pCount = 75;
+            const pGeo = new THREE.BufferGeometry();
+            const pos = new Float32Array(pCount * 3);
+            for (let i = 0; i < pCount * 3; i += 3) {
+                pos[i] = (Math.random() - 0.5) * 19;
+                pos[i + 1] = (Math.random() - 0.5) * 10;
+                pos[i + 2] = (Math.random() - 0.5) * 8 - 2;
+            }
+            pGeo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+            const particles = new THREE.Points(pGeo, new THREE.PointsMaterial({ color: 0xc59b4e, size: 0.08, transparent: true, opacity: 0.6 }));
+            world.add(particles);
+
+            let mx = 0, my = 0;
+            window.addEventListener("mousemove", (e) => {
+                mx = (e.clientX / window.innerWidth - 0.5) * 0.8;
+                my = (e.clientY / window.innerHeight - 0.5) * 0.4;
+            });
+
+            window.addEventListener("resize", () => {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            });
+
+            const clock = new THREE.Clock();
+            function animate() {
+                requestAnimationFrame(animate);
+                const t = clock.getElapsedTime();
+                items.forEach((it, idx) => {
+                    it.g.position.y = it.baseY + Math.sin(t * it.speed + idx) * 0.22;
+                    it.g.rotation.y += 0.002;
+                });
+                particles.rotation.y = t * 0.035;
+                world.rotation.y += (mx * 0.3 - world.rotation.y) * 0.05;
+                world.rotation.x += (my * 0.16 - world.rotation.x) * 0.05;
+                renderer.render(scene, camera);
+            }
+            animate();
+        })();
+    </script>
+</body>
+</html>

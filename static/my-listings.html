@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Listings | EstateIQ</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <style>
+        .page-wrap { max-width: 1240px; margin: 40px auto 80px; padding: 0 6%; }
+        .top-bar { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 16px; margin-bottom: 30px; }
+        .top-bar h1 { font-family: 'Playfair Display', serif; font-size: 36px; color: var(--navy); }
+        .top-bar p { color: var(--text-muted); font-size: 14.5px; }
+
+        .property-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 24px; }
+        .property-card { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; overflow: hidden; box-shadow: var(--shadow-sm); transition: 0.3s; }
+        .property-card:hover { transform: translateY(-6px); box-shadow: var(--shadow-lg); border-color: var(--gold); }
+        .property-card img { width: 100%; height: 210px; object-fit: cover; background: #eee; }
+        .property-info { padding: 20px; }
+        .property-info h3 { font-family: 'Playfair Display', serif; font-size: 20px; color: var(--navy); margin-bottom: 4px; }
+        .location { color: var(--text-muted); font-size: 13.5px; margin-bottom: 12px; }
+        .price { color: var(--gold-dark); font-size: 22px; font-weight: 800; margin-bottom: 10px; }
+        .status { display: inline-block; background: #dcfce7; color: var(--success); padding: 5px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 800; text-transform: uppercase; margin-bottom: 14px; }
+
+        .btn-card { width: 100%; height: 42px; border: none; border-radius: 10px; font-size: 13px; font-weight: 700; color: #fff; transition: 0.25s; }
+        .view-btn { background: var(--gold-dark); }
+        .view-btn:hover { background: var(--navy); }
+        .actions { display: flex; gap: 10px; margin-top: 10px; }
+        .edit-btn { flex: 1; background: var(--navy); }
+        .withdraw-btn { flex: 1; background: #fef2f2; color: var(--danger); border: 1px solid #fecaca; }
+        .withdraw-btn:hover { background: var(--danger); color: #fff; }
+
+        #message { text-align: center; padding: 40px; color: var(--text-muted); font-weight: 600; }
+
+        .modal { display: none; position: fixed; inset: 0; background: rgba(15, 30, 54, 0.55); backdrop-filter: blur(6px); justify-content: center; align-items: center; padding: 20px; z-index: 2000; }
+        .modal-content { background: var(--surface); border: 1px solid var(--border); padding: 30px; border-radius: 22px; width: 100%; max-width: 500px; box-shadow: var(--shadow-lg); }
+        .modal-content h2 { font-family: 'Playfair Display', serif; color: var(--navy); margin-bottom: 18px; }
+        .modal-content label { display: block; font-size: 13px; font-weight: 700; color: var(--navy); margin: 12px 0 6px; }
+        .modal-content input, .modal-content textarea { width: 100%; padding: 11px 14px; border: 1px solid var(--border); border-radius: 10px; background: #fcfbf8; font-size: 14px; }
+        .modal-actions { display: flex; gap: 10px; margin-top: 22px; }
+        .save-btn { flex: 1; height: 44px; border: none; border-radius: 10px; background: var(--success); color: #fff; font-weight: 700; }
+        .cancel-btn { flex: 1; height: 44px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg); color: var(--navy); font-weight: 700; }
+    </style>
+</head>
+
+<body>
+    <header class="top-navbar">
+        <a href="/" class="brand-logo">Estate<span>IQ.</span></a>
+        <nav class="nav-menu">
+            <a href="/" class="nav-item">Home</a>
+            <a href="/predict-page" class="nav-item">Price Prediction</a>
+            <a href="/buy-properties" class="nav-item">Buy Properties</a>
+            <a href="/sell-property" class="nav-item">Sell Property</a>
+            <a href="/my-listings" class="nav-item active">My Listings</a>
+            <a href="/my-enquiries" class="nav-item">Buyer Enquiries</a>
+            <a href="/buyer-enquiries" class="nav-item">Seller Enquiries</a>
+        </nav>
+        <div class="nav-right">
+            <button onclick="logoutUser()" class="btn-logout">Logout</button>
+        </div>
+    </header>
+
+    <main class="page-wrap animate-up">
+        <div class="top-bar">
+            <div>
+                <h1>My Property Listings</h1>
+                <p>Manage, update, or withdraw your published properties.</p>
+            </div>
+            <a href="/sell-property" class="btn-gold">+ Add New Property</a>
+        </div>
+
+        <div id="propertyGrid" class="property-grid"></div>
+        <div id="message">Loading your properties...</div>
+    </main>
+
+    <!-- EDIT MODAL -->
+    <div class="modal" id="editModal">
+        <div class="modal-content">
+            <h2>Edit Property</h2>
+            <input type="hidden" id="editPropertyId">
+            <label>City</label><input type="text" id="editCity">
+            <label>Locality</label><input type="text" id="editLocality">
+            <label>Seller Price (₹)</label><input type="number" id="editPrice" min="1">
+            <label>Description</label><textarea id="editDescription" rows="4"></textarea>
+            <div class="modal-actions">
+                <button class="save-btn" onclick="saveProperty()">Save Changes</button>
+                <button class="cancel-btn" onclick="closeModal()">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        async function logoutUser() {
+            const token = localStorage.getItem("access_token");
+            try { await fetch("/user/logout", { method: "POST", headers: { "Authorization": `Bearer ${token}` } }); } catch (e) {}
+            localStorage.removeItem("access_token");
+            localStorage.removeItem("user");
+            window.location.href = "/login";
+        }
+
+        const token = localStorage.getItem("access_token");
+        let myProperties = [];
+
+        async function loadMyProperties() {
+            if (!token) { window.location.href = "/login"; return; }
+            try {
+                const response = await fetch("/properties/mine", { headers: { "Authorization": `Bearer ${token}` } });
+                const result = await response.json();
+                if (!response.ok) throw new Error(result.detail || "Unable to load listings.");
+                myProperties = result.properties;
+                displayProperties(myProperties);
+            } catch (error) {
+                document.getElementById("message").innerText = error.message;
+            }
+        }
+
+        function displayProperties(properties) {
+            const grid = document.getElementById("propertyGrid");
+            const message = document.getElementById("message");
+            grid.innerHTML = "";
+            if (properties.length === 0) { message.innerText = "You have not listed any properties yet."; return; }
+            message.innerText = "";
+
+            properties.forEach(property => {
+                const image = property.primary_image || "https://placehold.co/600x400?text=Property";
+                const card = document.createElement("div");
+                card.className = "property-card";
+                card.innerHTML = `
+                    <img src="${image}" alt="Property">
+                    <div class="property-info">
+                        <h3>${property.bhk} BHK ${property.property_type}</h3>
+                        <p class="location">📍 ${property.locality}, ${property.city}</p>
+                        <div class="price">₹${Number(property.seller_price).toLocaleString("en-IN")}</div>
+                        <span class="status">${property.status}</span>
+                        <button class="btn-card view-btn" onclick="viewProperty(${property.property_id})">View Property</button>
+                        ${property.status === "active" ? `
+                            <div class="actions">
+                                <button class="btn-card edit-btn" onclick="editProperty(${property.property_id})">Edit</button>
+                                <button class="btn-card withdraw-btn" onclick="withdrawProperty(${property.property_id})">Withdraw</button>
+                            </div>
+                        ` : ""}
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        function viewProperty(propertyId) { window.location.href = `/property-details?property_id=${propertyId}`; }
+
+        function editProperty(propertyId) {
+            const property = myProperties.find(p => p.property_id === propertyId);
+            if (!property) return;
+            document.getElementById("editPropertyId").value = property.property_id;
+            document.getElementById("editCity").value = property.city;
+            document.getElementById("editLocality").value = property.locality;
+            document.getElementById("editPrice").value = property.seller_price;
+            document.getElementById("editDescription").value = property.description || "";
+            document.getElementById("editModal").style.display = "flex";
+        }
+
+        function closeModal() { document.getElementById("editModal").style.display = "none"; }
+
+        async function saveProperty() {
+            const propertyId = document.getElementById("editPropertyId").value;
+            const propertyData = {
+                city: document.getElementById("editCity").value.trim(),
+                locality: document.getElementById("editLocality").value.trim(),
+                seller_price: Number(document.getElementById("editPrice").value),
+                description: document.getElementById("editDescription").value.trim()
+            };
+            if (!propertyData.city || !propertyData.locality || !Number.isFinite(propertyData.seller_price) || propertyData.seller_price <= 0) {
+                alert("Please enter valid property details."); return;
+            }
+            try {
+                const response = await fetch(`/properties/${propertyId}`, {
+                    method: "PUT",
+                    headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` },
+                    body: JSON.stringify(propertyData)
+                });
+                const result = await response.json();
+                if (!response.ok) throw new Error(result.detail || "Update failed.");
+                alert("Property updated successfully!");
+                closeModal();
+                loadMyProperties();
+            } catch (error) { alert(error.message); }
+        }
+
+        async function withdrawProperty(propertyId) {
+            if (!confirm("Are you sure you want to withdraw this property?")) return;
+            try {
+                const response = await fetch(`/properties/${propertyId}`, {
+                    method: "DELETE", headers: { "Authorization": `Bearer ${token}` }
+                });
+                const result = await response.json();
+                if (!response.ok) throw new Error(result.detail || "Unable to withdraw property.");
+                alert("Property withdrawn successfully!");
+                loadMyProperties();
+            } catch (error) { alert(error.message); }
+        }
+
+        loadMyProperties();
+    </script>
+</body>
+</html>
