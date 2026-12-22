@@ -9,6 +9,8 @@ joblib
 pandas
 numpy
 scikit-learn==1.6.1
+httpx
+
 
 # steps to clear WAY !
 
@@ -16,7 +18,7 @@ scikit-learn==1.6.1
 #             python -m uvicorn App:app --reload
 
 # how to activate :
-#                  .\.venv\Scripts\Activate.ps1
+#                  .\venv\Scripts\Activate.ps1
 
 # how to deactivate :
 #                   deactivate

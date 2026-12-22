@@ -10,6 +10,9 @@ from routes.user import router as user_router
 
 from routes.property import router as property_router
 
+#FOR chat bot 
+from routes.chat import router as chat_router
+
 
 # -----------------------------------------
 # PROJECT PATHS
@@ -29,6 +32,7 @@ app = FastAPI(
     version="1.0.0"
 )
 
+app.include_router(chat_router)
 
 
 # -----------------------------------------
